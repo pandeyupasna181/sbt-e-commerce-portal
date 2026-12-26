@@ -60,6 +60,8 @@ The Node backend exposes tRPC procedures under `/api/trpc` and a health endpoint
 
 Binary S3 upload signing and production email/SMS delivery remain provider-dependent. The current media API persists secure asset metadata and storage keys; production bucket credentials and policy are required before enabling external upload URLs.
 
+The frontend now connects the Organizations, Products, and Media Library pages to live procedures. Public product discovery enforces active organization and store state, and authorized users can request private media URLs through the backend storage abstraction.
+
 ### Seller and catalog workflows
 
 - Organization creation and listing.

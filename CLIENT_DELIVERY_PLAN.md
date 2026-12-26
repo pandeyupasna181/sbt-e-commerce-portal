@@ -87,7 +87,7 @@ The active implementation stack is:
 
 **Acceptance:** Buyers can only see products whose organization, store, product, and variant states make them available.
 
-**Status:** Backend foundation implemented: product variants, SKU/price/stock, inventory adjustment history, and catalog approval metadata are available. Full effective-availability enforcement and frontend wiring remain follow-up hardening.
+**Status:** Implemented through the current milestone: product discovery now requires active organization, active store, and active product states; variants, SKU/price/stock, inventory adjustment history, and catalog approval metadata are available. Product and organization pages are connected to live APIs.
 
 ### Phase E — Media and storage
 
@@ -101,7 +101,7 @@ The active implementation stack is:
 
 **Acceptance:** A seller can upload product media, an unauthorized user cannot access its private URL, and an approved public asset can be displayed in the marketplace.
 
-**Status:** Media metadata, ownership, visibility, ready/deleted lifecycle, and scoped access procedures are implemented. S3 signing and provider-backed binary upload are intentionally deferred until storage credentials and bucket policy are supplied.
+**Status:** Implemented through the current milestone: media metadata, ownership, visibility, ready/deleted lifecycle, scoped access, and authorized private signed URL retrieval are available. The frontend Media Library now persists live asset metadata. Direct provider-backed binary upload remains dependent on storage credentials and bucket policy.
 
 ### Phase F — Buyer commerce
 
