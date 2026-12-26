@@ -4,6 +4,7 @@
   "entries": [
     { "idx": 0, "version": "5", "when": 1788785580464, "tag": "0000_initial_users", "breakpoints": true },
     { "idx": 1, "version": "7", "when": 1788786000000, "tag": "0001_sbt_marketplace", "breakpoints": true },
-    { "idx": 2, "version": "7", "when": 1788786100000, "tag": "0002_identity_security", "breakpoints": true }
+    { "idx": 2, "version": "7", "when": 1788786100000, "tag": "0002_identity_security", "breakpoints": true },
+    { "idx": 3, "version": "7", "when": 1788786200000, "tag": "0003_seller_catalog_media", "breakpoints": true }
   ]
 }

@@ -48,6 +48,18 @@ The Node backend exposes tRPC procedures under `/api/trpc` and a health endpoint
 - MFA enable/disable flags persisted on the user account.
 - OAuth/Manus sessions remain compatible and are not incorrectly required to have local session rows.
 
+### Phases 3–5 seller, catalog, and media foundation
+
+- Organization membership records with owner, admin, store manager, product manager, and viewer roles.
+- Organization invitations with hashed, expiring acceptance tokens and email matching.
+- Seller business metadata, verification submissions, verification documents, admin approval/rejection, and rejection reasons.
+- Product variants with independent SKU, price, attributes, active state, and stock.
+- Inventory movement history with scoped stock adjustments and negative-stock protection.
+- Media asset metadata with private/public visibility, ownership checks, ready/deleted lifecycle, and product/organization scope.
+- New migration `0003_seller_catalog_media` applied to the configured database.
+
+Binary S3 upload signing and production email/SMS delivery remain provider-dependent. The current media API persists secure asset metadata and storage keys; production bucket credentials and policy are required before enabling external upload URLs.
+
 ### Seller and catalog workflows
 
 - Organization creation and listing.

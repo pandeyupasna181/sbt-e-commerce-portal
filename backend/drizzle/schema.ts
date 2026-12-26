@@ -44,7 +44,30 @@ export const organizations = mysqlTable("organizations", {
   id: int("id").autoincrement().primaryKey(), ownerId: int("ownerId").notNull(),
   name: varchar("name", { length: 180 }).notNull(), description: text("description"),
   status: mysqlEnum("status", ["DRAFT", "PENDING_REVIEW", "ACTIVE", "REJECTED", "SUSPENDED"]).default("DRAFT").notNull(),
+  legalName: varchar("legalName", { length: 255 }), taxId: varchar("taxId", { length: 80 }), businessType: varchar("businessType", { length: 100 }),
+  authorizedPerson: varchar("authorizedPerson", { length: 160 }), payoutDetails: text("payoutDetails"), rejectionReason: text("rejectionReason"),
   createdAt: timestamp("createdAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const organizationMembers = mysqlTable("organizationMembers", {
+  id: int("id").autoincrement().primaryKey(), organizationId: int("organizationId").notNull(), userId: int("userId").notNull(),
+  role: mysqlEnum("role", ["OWNER", "ADMIN", "STORE_MANAGER", "PRODUCT_MANAGER", "VIEWER"]).default("VIEWER").notNull(),
+  status: mysqlEnum("status", ["ACTIVE", "SUSPENDED"]).default("ACTIVE").notNull(), createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const organizationInvitations = mysqlTable("organizationInvitations", {
+  id: varchar("id", { length: 36 }).primaryKey(), organizationId: int("organizationId").notNull(), invitedBy: int("invitedBy").notNull(),
+  email: varchar("email", { length: 320 }).notNull(), role: mysqlEnum("role", ["ADMIN", "STORE_MANAGER", "PRODUCT_MANAGER", "VIEWER"]).notNull(),
+  tokenHash: varchar("tokenHash", { length: 64 }).notNull().unique(), expiresAt: timestamp("expiresAt").notNull(), acceptedAt: timestamp("acceptedAt"), createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const verificationSubmissions = mysqlTable("verificationSubmissions", {
+  id: int("id").autoincrement().primaryKey(), organizationId: int("organizationId").notNull(), submittedBy: int("submittedBy").notNull(),
+  status: mysqlEnum("status", ["DRAFT", "SUBMITTED", "APPROVED", "REJECTED"]).default("DRAFT").notNull(), notes: text("notes"), rejectionReason: text("rejectionReason"), reviewedBy: int("reviewedBy"), reviewedAt: timestamp("reviewedAt"), createdAt: timestamp("createdAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const verificationDocuments = mysqlTable("verificationDocuments", {
+  id: int("id").autoincrement().primaryKey(), submissionId: int("submissionId").notNull(), documentType: varchar("documentType", { length: 80 }).notNull(), storageKey: varchar("storageKey", { length: 500 }).notNull(), originalName: varchar("originalName", { length: 255 }).notNull(), mimeType: varchar("mimeType", { length: 120 }).notNull(), status: mysqlEnum("status", ["PENDING", "ACCEPTED", "REJECTED"]).default("PENDING").notNull(), createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
 export const stores = mysqlTable("stores", {
@@ -63,8 +86,20 @@ export const products = mysqlTable("products", {
   id: int("id").autoincrement().primaryKey(), organizationId: int("organizationId").notNull(), storeId: int("storeId").notNull(), categoryId: int("categoryId"),
   name: varchar("name", { length: 255 }).notNull(), sku: varchar("sku", { length: 120 }).notNull().unique(), description: text("description"),
   price: decimal("price", { precision: 12, scale: 2 }).notNull(), inventory: int("inventory").default(0).notNull(),
-  status: mysqlEnum("status", ["DRAFT", "PENDING_REVIEW", "ACTIVE", "REJECTED", "SUSPENDED"]).default("DRAFT").notNull(),
+  status: mysqlEnum("status", ["DRAFT", "PENDING_REVIEW", "ACTIVE", "REJECTED", "SUSPENDED"]).default("DRAFT").notNull(), approvalNote: text("approvalNote"),
   createdAt: timestamp("createdAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const productVariants = mysqlTable("productVariants", {
+  id: int("id").autoincrement().primaryKey(), productId: int("productId").notNull(), sku: varchar("sku", { length: 120 }).notNull().unique(), name: varchar("name", { length: 180 }).notNull(), attributes: text("attributes"), price: decimal("price", { precision: 12, scale: 2 }).notNull(), stock: int("stock").default(0).notNull(), isActive: boolean("isActive").default(true).notNull(), createdAt: timestamp("createdAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const inventoryMovements = mysqlTable("inventoryMovements", {
+  id: int("id").autoincrement().primaryKey(), productId: int("productId").notNull(), variantId: int("variantId"), quantityDelta: int("quantityDelta").notNull(), reason: varchar("reason", { length: 120 }).notNull(), actorId: int("actorId"), referenceType: varchar("referenceType", { length: 80 }), referenceId: int("referenceId"), createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const mediaAssets = mysqlTable("mediaAssets", {
+  id: int("id").autoincrement().primaryKey(), ownerId: int("ownerId").notNull(), organizationId: int("organizationId"), productId: int("productId"), storageKey: varchar("storageKey", { length: 500 }).notNull(), originalName: varchar("originalName", { length: 255 }).notNull(), mimeType: varchar("mimeType", { length: 120 }).notNull(), sizeBytes: int("sizeBytes").notNull(), visibility: mysqlEnum("visibility", ["PRIVATE", "PUBLIC"]).default("PRIVATE").notNull(), status: mysqlEnum("status", ["PENDING", "READY", "REJECTED", "DELETED"]).default("PENDING").notNull(), createdAt: timestamp("createdAt").defaultNow().notNull(), deletedAt: timestamp("deletedAt"),
 });
 
 export const addresses = mysqlTable("addresses", {

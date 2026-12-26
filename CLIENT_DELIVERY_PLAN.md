@@ -72,6 +72,8 @@ The active implementation stack is:
 
 **Acceptance:** An owner can create two organizations, invite an employee to one organization, and prove that the employee cannot access the other organization.
 
+**Status:** Backend foundation implemented: organization memberships, scoped roles, invitations, seller metadata, verification submissions/documents, and admin approval/rejection are available. Browser workflow wiring and full cross-role acceptance testing remain in Phase H.
+
 ### Phase D — Stores and catalog
 
 - Multiple stores per organization.
@@ -85,6 +87,8 @@ The active implementation stack is:
 
 **Acceptance:** Buyers can only see products whose organization, store, product, and variant states make them available.
 
+**Status:** Backend foundation implemented: product variants, SKU/price/stock, inventory adjustment history, and catalog approval metadata are available. Full effective-availability enforcement and frontend wiring remain follow-up hardening.
+
 ### Phase E — Media and storage
 
 - Media metadata and ownership model.
@@ -96,6 +100,8 @@ The active implementation stack is:
 - Soft deletion and authorization checks.
 
 **Acceptance:** A seller can upload product media, an unauthorized user cannot access its private URL, and an approved public asset can be displayed in the marketplace.
+
+**Status:** Media metadata, ownership, visibility, ready/deleted lifecycle, and scoped access procedures are implemented. S3 signing and provider-backed binary upload are intentionally deferred until storage credentials and bucket policy are supplied.
 
 ### Phase F — Buyer commerce
 
