@@ -1,0 +1,25 @@
+{
+  "routes": [
+    { "path": "/", "title": "SBT — Sell Buy Trust" },
+    { "path": "/auth/create-account", "title": "SBT — Create account" },
+    { "path": "/auth/forgot-password", "title": "SBT — Reset password" },
+    { "path": "/app/home", "title": "SBT — User Home" },
+    { "path": "/app/profile", "title": "SBT — Profile" },
+    { "path": "/app/organizations", "title": "SBT — Organizations" },
+    { "path": "/app/stores", "title": "SBT — Stores" },
+    { "path": "/app/products", "title": "SBT — Products" },
+    { "path": "/app/media", "title": "SBT — Media Library" },
+    { "path": "/app/categories", "title": "SBT — Categories" },
+    { "path": "/app/security", "title": "SBT — Security" },
+    { "path": "/app/sessions", "title": "SBT — Sessions" },
+    { "path": "/app/admin", "title": "SBT — Admin Dashboard" },
+    { "path": "/app/reviews", "title": "SBT — Review Queues" },
+    { "path": "/app/permissions", "title": "SBT — Permissions" },
+    { "path": "/app/settings", "title": "SBT — Platform Settings" },
+    { "path": "/app/audit", "title": "SBT — Audit Explorer" },
+    { "path": "/app/marketplace", "title": "SBT — Marketplace Home" },
+    { "path": "/app/search", "title": "SBT — Search Results" },
+    { "path": "/app/cart", "title": "SBT — Cart" },
+    { "path": "/app/help", "title": "SBT — Help Centre" }
+  ]
+}

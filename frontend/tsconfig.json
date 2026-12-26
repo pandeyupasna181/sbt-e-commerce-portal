@@ -1,0 +1,11 @@
+{
+  "include": ["src/**/*", "vite.config.ts"],
+  "exclude": ["node_modules", "dist"],
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler",
+    "strict": true, "jsx": "preserve", "noEmit": true, "esModuleInterop": true,
+    "skipLibCheck": true, "allowImportingTsExtensions": true,
+    "baseUrl": ".", "types": ["vite/client"],
+    "paths": { "@/*": ["./src/*"] }
+  }
+}

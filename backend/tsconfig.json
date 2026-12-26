@@ -1,0 +1,10 @@
+{
+  "include": ["server/**/*", "shared/**/*", "drizzle/**/*", "vite.config.ts"],
+  "exclude": ["node_modules", "dist", "**/*.test.ts"],
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler",
+    "strict": true, "noEmit": true, "esModuleInterop": true, "skipLibCheck": true,
+    "allowImportingTsExtensions": true, "baseUrl": ".", "types": ["node"],
+    "paths": { "@shared/*": ["./shared/*"] }
+  }
+}
