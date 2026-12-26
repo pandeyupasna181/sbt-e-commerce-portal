@@ -1,0 +1,8 @@
+{
+  "routes": [
+    { "path": "/", "title": "SBT — Sell Buy Trust" },
+    { "path": "/app/home", "title": "SBT — Sell Buy Trust" },
+    { "path": "/auth/create-account", "title": "SBT — Create account" },
+    { "path": "/auth/forgot-password", "title": "SBT — Reset password" }
+  ]
+}
