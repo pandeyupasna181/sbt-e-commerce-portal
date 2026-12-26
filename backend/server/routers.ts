@@ -73,7 +73,7 @@ export const appRouter = router({
       ctx.res.cookie(COOKIE_NAME, token, { ...getSessionCookieOptions(ctx.req), secure: ctx.req.protocol === "https", sameSite: "lax", maxAge: 1000 * 60 * 60 * 24 * 365 });
       return { user: { id: user.id, name: user.name, email: user.email, role: user.role }, authenticated: true };
     }),
-    logout: publicProcedure.mutation(({ ctx }) => { ctx.res.clearCookie(COOKIE_NAME, { ...getSessionCookieOptions(ctx.req), secure: ctx.req.protocol === "https", sameSite: "lax", maxAge: -1 }); return { success: true }; }),
+    logout: publicProcedure.mutation(({ ctx }) => { ctx.res.clearCookie(COOKIE_NAME, { ...getSessionCookieOptions(ctx.req), secure: ctx.req.protocol === "https", maxAge: -1 }); return { success: true }; }),
   }),
   profile: router({
     get: protectedProcedure.query(async ({ ctx }) => { const db = await getDb(); if (!db) throw new Error("Database is not available"); return (await db.select().from(users).where(eq(users.id, await currentUserId(ctx))).limit(1))[0]; }),
