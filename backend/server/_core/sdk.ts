@@ -689,6 +689,8 @@ function buildCronUser(
     teamRole: null,
     role: "user",
     isActive: true,
+    emailVerifiedAt: null,
+    mfaEnabled: false,
     createdAt: now,
     updatedAt: now,
     lastSignedIn: now,

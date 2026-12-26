@@ -58,6 +58,8 @@ The active implementation stack is:
 
 **Acceptance:** A user can authenticate, view their profile, revoke a session, and receive the correct response for unauthorized and out-of-scope resources.
 
+**Status:** Implemented in the Node backend. Local sessions are persistent, hashed, expiring, and revocable; email verification, password reset, password change, development OTP, and MFA flags are available. Existing OAuth authentication remains supported. The backend test suite, typecheck, production build, database migration, readiness check, and live registration smoke test passed.
+
 ### Phase C — Seller organizations and verification
 
 - Multiple organizations per user.

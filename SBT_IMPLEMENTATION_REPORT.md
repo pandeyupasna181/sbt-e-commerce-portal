@@ -2,7 +2,7 @@
 
 **Report date:** 27 December 2026  
 **Repository:** `pandeyupasna181/sbt-e-commerce-portal`  
-**Latest commit:** `dbd2919 Implement functional Node marketplace workflows`
+**Latest commit:** Phase 2 identity/security implementation (pending push)
 
 ## Delivery status
 
@@ -35,6 +35,18 @@ The Node backend exposes tRPC procedures under `/api/trpc` and a health endpoint
 - Authenticated user lookup.
 - Profile read and update.
 - Existing OAuth session compatibility is retained.
+
+### Phase 2 security hardening
+
+- Persistent local sessions with hashed token storage, expiry, last-used timestamps, user-agent, and IP metadata.
+- Local-session revocation enforced in the request context; revoked and expired local sessions are rejected.
+- Session listing, single-session revocation, and revoke-all support.
+- Single-use, expiring email-verification and password-reset tokens.
+- Password change and reset flows revoke existing local sessions after a successful reset.
+- Development OTP challenge and verification with ten-minute expiry and five-attempt limit.
+- Development-only raw verification/reset/OTP values; production responses never expose them.
+- MFA enable/disable flags persisted on the user account.
+- OAuth/Manus sessions remain compatible and are not incorrectly required to have local session rows.
 
 ### Seller and catalog workflows
 
@@ -92,10 +104,11 @@ User: mytaxuser
 
 The password is stored only in the ignored local environment file and was not pushed to GitHub.
 
-Drizzle reports two migrations applied:
+The repository now contains three application migrations:
 
 1. `0000_initial_users`
 2. `0001_sbt_marketplace`
+3. `0002_identity_security`
 
 The following 13 application tables are present:
 
@@ -114,6 +127,8 @@ notifications
 supportTickets
 auditEvents
 ```
+
+Phase 2 additionally adds `authSessions`, `emailVerificationTokens`, `passwordResetTokens`, and `otpChallenges`, plus `emailVerifiedAt` and `mfaEnabled` on `users`.
 
 ## End-to-end verification
 
@@ -136,6 +151,8 @@ A live API test was executed against the remote `sbt` database.
 | Deduct inventory | Passed |
 | Clear cart after checkout | Passed |
 | Create order notification | Passed |
+| Persistent local session created during registration | Passed |
+| Readiness against live database | Passed |
 
 The tested order total was `399.98`. Product inventory changed from `5` to `3` after purchasing quantity `2`. The cart was empty after checkout, and the order notification was persisted.
 
@@ -190,7 +207,7 @@ pnpm check
 pnpm build
 ```
 
-A live Node server smoke test also passed on `/api/health`.
+A live Node server smoke test passed on `/api/v1/readiness` and local registration against the Phase 2 schema. The existing 126-test backend suite, TypeScript check, and production build also passed.
 
 ## Local setup
 

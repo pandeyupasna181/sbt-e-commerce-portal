@@ -11,9 +11,33 @@ export const users = mysqlTable("users", {
   teamRole: varchar("teamRole", { length: 64 }),
   role: mysqlEnum("role", ["user", "admin", "seller"]).default("user").notNull(),
   isActive: boolean("isActive").default(true).notNull(),
+  emailVerifiedAt: timestamp("emailVerifiedAt"),
+  mfaEnabled: boolean("mfaEnabled").default(false).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
+});
+
+export const authSessions = mysqlTable("authSessions", {
+  id: varchar("id", { length: 36 }).primaryKey(), userId: int("userId").notNull(),
+  tokenHash: varchar("tokenHash", { length: 64 }).notNull().unique(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(), lastUsedAt: timestamp("lastUsedAt").defaultNow().notNull(),
+  expiresAt: timestamp("expiresAt").notNull(), revokedAt: timestamp("revokedAt"), userAgent: varchar("userAgent", { length: 500 }), ipAddress: varchar("ipAddress", { length: 64 }),
+});
+
+export const emailVerificationTokens = mysqlTable("emailVerificationTokens", {
+  id: varchar("id", { length: 36 }).primaryKey(), userId: int("userId").notNull(), tokenHash: varchar("tokenHash", { length: 64 }).notNull().unique(),
+  expiresAt: timestamp("expiresAt").notNull(), usedAt: timestamp("usedAt"), createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const passwordResetTokens = mysqlTable("passwordResetTokens", {
+  id: varchar("id", { length: 36 }).primaryKey(), userId: int("userId").notNull(), tokenHash: varchar("tokenHash", { length: 64 }).notNull().unique(),
+  expiresAt: timestamp("expiresAt").notNull(), usedAt: timestamp("usedAt"), createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const otpChallenges = mysqlTable("otpChallenges", {
+  id: varchar("id", { length: 36 }).primaryKey(), userId: int("userId").notNull(), channel: varchar("channel", { length: 32 }).notNull(),
+  codeHash: varchar("codeHash", { length: 64 }).notNull(), attempts: int("attempts").default(0).notNull(), expiresAt: timestamp("expiresAt").notNull(), consumedAt: timestamp("consumedAt"), createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
 export const organizations = mysqlTable("organizations", {

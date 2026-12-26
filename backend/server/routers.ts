@@ -6,10 +6,11 @@ import { sdk } from "./_core/sdk";
 import { getDb } from "./db";
 import { and, desc, eq, like, sql } from "drizzle-orm";
 import { z } from "zod";
-import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { randomUUID } from "node:crypto";
+import { hashPassword, verifyPassword, createRawToken, hashToken, createOtpCode, isExpired, SESSION_TTL_MS, VERIFICATION_TTL_MS, RESET_TTL_MS, OTP_TTL_MS } from "./_core/security";
 import {
   addresses, auditEvents, cartItems, categories, notifications, orderItems, orders, organizations,
-  products, stores, supportTickets, users, wishlists,
+  products, stores, supportTickets, users, wishlists, authSessions, emailVerificationTokens, passwordResetTokens, otpChallenges,
 } from "../drizzle/schema";
 
 const idInput = z.object({ id: z.number().int().positive() });
@@ -22,16 +23,8 @@ function insertId(result: unknown): number {
   if (!Number.isFinite(id)) throw new Error("Database did not return an inserted id");
   return id;
 }
-function hashPassword(password: string): string {
-  const salt = randomBytes(16).toString("hex");
-  return `${salt}:${scryptSync(password, salt, 64).toString("hex")}`;
-}
-function verifyPassword(password: string, stored: string): boolean {
-  const [salt, digest] = stored.split(":");
-  if (!salt || !digest) return false;
-  const actual = scryptSync(password, salt, 64);
-  const expected = Buffer.from(digest, "hex");
-  return expected.length === actual.length && timingSafeEqual(actual, expected);
+async function persistSession(db: any, userId: number, token: string, ctx: any) {
+  await db.insert(authSessions).values({ id: randomUUID(), userId, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + SESSION_TTL_MS), userAgent: ctx.req.get("user-agent")?.slice(0, 500), ipAddress: ctx.req.ip });
 }
 async function currentUserId(ctx: { user: { id: number } | null }) {
   if (!ctx.user) throw new Error("Authentication required");
@@ -58,7 +51,8 @@ export const appRouter = router({
       const openId = `local_${randomUUID()}`;
       const result = await db.insert(users).values({ openId, name: input.name.trim(), email, phone: input.phone, passwordHash: hashPassword(input.password), loginMethod: "password" });
       const userId = insertId(result);
-      const token = await sdk.createSessionToken(openId, { name: input.name });
+      const token = await sdk.createSessionToken(openId, { name: input.name, expiresInMs: SESSION_TTL_MS });
+      await persistSession(db, userId, token, ctx);
       ctx.res.cookie(COOKIE_NAME, token, { ...getSessionCookieOptions(ctx.req), secure: ctx.req.protocol === "https", sameSite: "lax", maxAge: 1000 * 60 * 60 * 24 * 365 });
       await audit(userId, "REGISTERED", "USER", userId);
       return { user: { id: userId, name: input.name.trim(), email, phone: input.phone ?? null }, authenticated: true };
@@ -69,11 +63,24 @@ export const appRouter = router({
       const user = result[0];
       if (!user?.passwordHash || !user.isActive || !verifyPassword(input.password, user.passwordHash)) throw new Error("Invalid email or password");
       await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.id, user.id));
-      const token = await sdk.createSessionToken(user.openId, { name: user.name ?? user.email ?? "SBT User" });
+      const token = await sdk.createSessionToken(user.openId, { name: user.name ?? user.email ?? "SBT User", expiresInMs: SESSION_TTL_MS });
+      await persistSession(db, user.id, token, ctx);
       ctx.res.cookie(COOKIE_NAME, token, { ...getSessionCookieOptions(ctx.req), secure: ctx.req.protocol === "https", sameSite: "lax", maxAge: 1000 * 60 * 60 * 24 * 365 });
       return { user: { id: user.id, name: user.name, email: user.email, role: user.role }, authenticated: true };
     }),
-    logout: publicProcedure.mutation(({ ctx }) => { ctx.res.clearCookie(COOKIE_NAME, { ...getSessionCookieOptions(ctx.req), secure: ctx.req.protocol === "https", maxAge: -1 }); return { success: true }; }),
+    logout: publicProcedure.mutation(async ({ ctx }) => { const db = await getDb(); const raw = ctx.req.cookies?.[COOKIE_NAME] ?? (ctx.req.headers.authorization?.startsWith("Bearer ") ? ctx.req.headers.authorization.slice(7) : undefined); if (db && raw) await db.update(authSessions).set({ revokedAt: new Date() }).where(eq(authSessions.tokenHash, hashToken(raw))); ctx.res.clearCookie(COOKIE_NAME, { ...getSessionCookieOptions(ctx.req), secure: ctx.req.protocol === "https", maxAge: -1 }); return { success: true }; }),
+    sessions: protectedProcedure.query(async ({ ctx }) => { const db = await getDb(); if (!db) throw new Error("Database is not available"); return db.select({ id: authSessions.id, createdAt: authSessions.createdAt, lastUsedAt: authSessions.lastUsedAt, expiresAt: authSessions.expiresAt, revokedAt: authSessions.revokedAt, userAgent: authSessions.userAgent, ipAddress: authSessions.ipAddress }).from(authSessions).where(eq(authSessions.userId, ctx.user.id)); }),
+    revokeSession: protectedProcedure.input(z.object({ id: z.string().uuid() })).mutation(async ({ input, ctx }) => { const db = await getDb(); if (!db) throw new Error("Database is not available"); await db.update(authSessions).set({ revokedAt: new Date() }).where(and(eq(authSessions.id, input.id), eq(authSessions.userId, ctx.user.id))); return { success: true }; }),
+    revokeAllSessions: protectedProcedure.mutation(async ({ ctx }) => { const db = await getDb(); if (!db) throw new Error("Database is not available"); await db.update(authSessions).set({ revokedAt: new Date() }).where(eq(authSessions.userId, ctx.user.id)); return { success: true }; }),
+    requestEmailVerification: protectedProcedure.mutation(async ({ ctx }) => { const db = await getDb(); if (!db) throw new Error("Database is not available"); const raw = createRawToken(); await db.insert(emailVerificationTokens).values({ id: randomUUID(), userId: ctx.user.id, tokenHash: hashToken(raw), expiresAt: new Date(Date.now() + VERIFICATION_TTL_MS) }); return { success: true, token: process.env.NODE_ENV === "production" ? undefined : raw }; }),
+    verifyEmail: publicProcedure.input(z.object({ token: z.string().min(20) })).mutation(async ({ input }) => { const db = await getDb(); if (!db) throw new Error("Database is not available"); const row = (await db.select().from(emailVerificationTokens).where(eq(emailVerificationTokens.tokenHash, hashToken(input.token))).limit(1))[0]; if (!row || row.usedAt || isExpired(row.expiresAt)) throw new Error("Invalid or expired verification token"); await db.update(emailVerificationTokens).set({ usedAt: new Date() }).where(eq(emailVerificationTokens.id, row.id)); await db.update(users).set({ emailVerifiedAt: new Date() }).where(eq(users.id, row.userId)); return { success: true }; }),
+    requestPasswordReset: publicProcedure.input(z.object({ email: z.string().email() })).mutation(async ({ input }) => { const db = await getDb(); if (!db) throw new Error("Database is not available"); const user = (await db.select().from(users).where(eq(users.email, input.email.trim().toLowerCase())).limit(1))[0]; if (!user) return { success: true }; const raw = createRawToken(); await db.insert(passwordResetTokens).values({ id: randomUUID(), userId: user.id, tokenHash: hashToken(raw), expiresAt: new Date(Date.now() + RESET_TTL_MS) }); return { success: true, token: process.env.NODE_ENV === "production" ? undefined : raw }; }),
+    resetPassword: publicProcedure.input(z.object({ token: z.string().min(20), password: z.string().min(8).max(128) })).mutation(async ({ input }) => { const db = await getDb(); if (!db) throw new Error("Database is not available"); const row = (await db.select().from(passwordResetTokens).where(eq(passwordResetTokens.tokenHash, hashToken(input.token))).limit(1))[0]; if (!row || row.usedAt || isExpired(row.expiresAt)) throw new Error("Invalid or expired reset token"); await db.update(passwordResetTokens).set({ usedAt: new Date() }).where(eq(passwordResetTokens.id, row.id)); await db.update(users).set({ passwordHash: hashPassword(input.password) }).where(eq(users.id, row.userId)); await db.update(authSessions).set({ revokedAt: new Date() }).where(eq(authSessions.userId, row.userId)); return { success: true }; }),
+    changePassword: protectedProcedure.input(z.object({ currentPassword: z.string().min(8), newPassword: z.string().min(8).max(128) })).mutation(async ({ input, ctx }) => { const db = await getDb(); if (!db) throw new Error("Database is not available"); const user = (await db.select().from(users).where(eq(users.id, ctx.user.id)).limit(1))[0]; if (!user?.passwordHash || !verifyPassword(input.currentPassword, user.passwordHash)) throw new Error("Current password is incorrect"); await db.update(users).set({ passwordHash: hashPassword(input.newPassword) }).where(eq(users.id, user.id)); return { success: true }; }),
+    requestOtp: protectedProcedure.input(z.object({ channel: z.enum(["development", "email", "sms"]).default("development") })).mutation(async ({ input, ctx }) => { const db = await getDb(); if (!db) throw new Error("Database is not available"); const code = createOtpCode(); await db.insert(otpChallenges).values({ id: randomUUID(), userId: ctx.user.id, channel: input.channel, codeHash: hashToken(code), expiresAt: new Date(Date.now() + OTP_TTL_MS) }); return { success: true, challenge: process.env.NODE_ENV === "production" ? undefined : code }; }),
+    verifyOtp: protectedProcedure.input(z.object({ code: z.string().regex(/^\d{6}$/) })).mutation(async ({ input, ctx }) => { const db = await getDb(); if (!db) throw new Error("Database is not available"); const row = (await db.select().from(otpChallenges).where(eq(otpChallenges.userId, ctx.user.id)).orderBy(desc(otpChallenges.createdAt)).limit(1))[0]; if (!row || row.consumedAt || isExpired(row.expiresAt) || row.attempts >= 5) throw new Error("Invalid or expired OTP"); if (hashToken(input.code) !== row.codeHash) { await db.update(otpChallenges).set({ attempts: row.attempts + 1 }).where(eq(otpChallenges.id, row.id)); throw new Error("Invalid or expired OTP"); } await db.update(otpChallenges).set({ consumedAt: new Date() }).where(eq(otpChallenges.id, row.id)); return { success: true }; }),
+    enableMfa: protectedProcedure.mutation(async ({ ctx }) => { const db = await getDb(); if (!db) throw new Error("Database is not available"); await db.update(users).set({ mfaEnabled: true }).where(eq(users.id, ctx.user.id)); return { success: true }; }),
+    disableMfa: protectedProcedure.mutation(async ({ ctx }) => { const db = await getDb(); if (!db) throw new Error("Database is not available"); await db.update(users).set({ mfaEnabled: false }).where(eq(users.id, ctx.user.id)); return { success: true }; }),
   }),
   profile: router({
     get: protectedProcedure.query(async ({ ctx }) => { const db = await getDb(); if (!db) throw new Error("Database is not available"); return (await db.select().from(users).where(eq(users.id, await currentUserId(ctx))).limit(1))[0]; }),

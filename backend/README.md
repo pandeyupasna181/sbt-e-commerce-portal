@@ -31,3 +31,11 @@ Platform endpoints:
 - `GET /api/v1/meta` — public API metadata and configured environment details.
 
 Phase 1 also adds request IDs, CORS allow-listing, security headers, production environment validation, consistent internal-error responses, and an isolated Vitest configuration. `DATABASE_URL` is required for database-backed operations. Keep secrets only in the backend environment; never place them in the frontend bundle. This Node/Drizzle package is the active backend for the current delivery.
+
+## Phase 2 identity and security
+
+The backend now persists local authentication sessions in `authSessions`. Session tokens are stored only as SHA-256 hashes, have a bounded expiry, and can be listed or revoked through `auth.sessions`, `auth.revokeSession`, and `auth.revokeAllSessions`. Request authentication rejects revoked and expired local sessions while preserving OAuth compatibility.
+
+Additional procedures include `auth.requestEmailVerification`, `auth.verifyEmail`, `auth.requestPasswordReset`, `auth.resetPassword`, `auth.changePassword`, `auth.requestOtp`, `auth.verifyOtp`, `auth.enableMfa`, and `auth.disableMfa`. Verification, reset, and OTP records are single-use and time-limited. Development mode returns raw test tokens/codes for local testing; production mode does not expose them and requires an email/SMS provider adapter.
+
+Apply migrations with `pnpm db:migrate`. If a database was provisioned from the earlier manually-applied marketplace SQL, run `drizzle/0001_sbt_marketplace.sql` once before `drizzle/0002_identity_security.sql`, then use the normal Drizzle workflow for clean environments.
